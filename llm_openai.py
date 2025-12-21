@@ -77,6 +77,7 @@ class ImageDetailEnum(str, Enum):
 
 
 class ReasoningEffortEnum(str, Enum):
+    minimal = "minimal"
     low = "low"
     medium = "medium"
     high = "high"
@@ -281,6 +282,7 @@ class _SharedResponses:
             "top_p",
             "store",
             "truncation",
+            "reasoning_effort",
         ):
             value = getattr(prompt.options, option, None)
             if value is not None:
