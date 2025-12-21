@@ -62,6 +62,12 @@ def register_models(register):
         "gpt-5.1-chat-latest": {"vision": True, "reasoning": True},
         "gpt-5.1-codex": {"vision": True, "reasoning": True},
         "gpt-5.1-codex-mini": {"vision": True, "reasoning": True},
+        # GPT-5.1-CODEX-MAX, 19th November 2025
+        "gpt-5.1-codex-max": {"vision": True, "reasoning": True},
+        # GPT-5.2, 11th December 2025
+        "gpt-5.2": {"vision": True, "reasoning": True},
+        "gpt-5.2-chat-latest": {"vision": True, "reasoning": True},
+        "gpt-5.2-pro": {"vision": True, "reasoning": True},
     }
     for model_id, options in models.items():
         register(
