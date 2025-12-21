@@ -98,8 +98,8 @@ llm -m openai/gpt-5.1 -o openai_tools web_search "top 3 November 2025 news about
 
 ### Caveats
 
-- This is completly separate from local llm tools.
-- You dont see whole tool_call/tool_response content.
+- This is completely separate from local llm tools.
+- You don't see whole tool_call/tool_response content.
 - It costs additional API money (as of November $10 per 1k searches).
 
 
