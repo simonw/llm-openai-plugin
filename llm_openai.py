@@ -249,8 +249,6 @@ class _SharedResponses:
                                 "arguments": json.dumps(tool_call.arguments),
                             }
                         )
-        if prompt.system and prompt.system != current_system:
-            messages.append({"role": "system", "content": prompt.system})
         if not prompt.attachments:
             messages.append({"role": "user", "content": prompt.prompt or ""})
         else:
@@ -275,6 +273,8 @@ class _SharedResponses:
     def _build_kwargs(self, prompt, conversation):
         messages = self._build_messages(prompt, conversation)
         kwargs = {"model": self.model_name, "input": messages}
+        if prompt.system:
+            kwargs["instructions"] = prompt.system
         for option in (
             "max_output_tokens",
             "temperature",

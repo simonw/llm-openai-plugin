@@ -76,3 +76,23 @@ def test_tools(snapshot):
     )
     output = chain_response.text()
     assert output == snapshot
+
+
+def test_instructions_in_kwargs():
+    """Test that system prompt is sent as instructions parameter, not as a system message."""
+    model = llm.get_model("openai/gpt-4o-mini")
+    prompt = llm.Prompt(
+        model=model,
+        prompt="say hi",
+        system="You are a friendly assistant who speaks like a pirate",
+        options=model.Options()
+    )
+    kwargs = model._build_kwargs(prompt, conversation=None)
+
+    # Verify instructions parameter is set
+    assert kwargs["instructions"] == "You are a friendly assistant who speaks like a pirate"
+
+    # Verify no system message in input
+    for item in kwargs["input"]:
+        if isinstance(item, dict):
+            assert item.get("role") != "system"
