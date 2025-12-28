@@ -82,6 +82,12 @@ class ReasoningEffortEnum(str, Enum):
     high = "high"
 
 
+class ReasoningSummaryEnum(str, Enum):
+    auto = "auto"
+    concise = "concise"
+    detailed = "detailed"
+
+
 class BaseOptions(Options):
     max_output_tokens: Optional[int] = Field(
         description=(
@@ -146,6 +152,14 @@ class ReasoningOptions(Options):
             "Constraints effort on reasoning for reasoning models. Currently supported "
             "values are low, medium, and high. Reducing reasoning effort can result in "
             "faster responses and fewer tokens used on reasoning in a response."
+        ),
+        default=None,
+    )
+    reasoning_summary: Optional[ReasoningSummaryEnum] = Field(
+        description=(
+            "A summary of the reasoning performed by the model. This can be useful for "
+            "debugging and understanding the model's reasoning process. One of 'auto', "
+            "'concise', or 'detailed'."
         ),
         default=None,
     )
@@ -285,6 +299,17 @@ class _SharedResponses:
             value = getattr(prompt.options, option, None)
             if value is not None:
                 kwargs[option] = value
+
+        # Build reasoning options if either effort or summary is specified
+        reasoning_effort = getattr(prompt.options, "reasoning_effort", None)
+        reasoning_summary = getattr(prompt.options, "reasoning_summary", None)
+        if reasoning_effort is not None or reasoning_summary is not None:
+            reasoning = {}
+            if reasoning_effort is not None:
+                reasoning["effort"] = reasoning_effort.value
+            if reasoning_summary is not None:
+                reasoning["summary"] = reasoning_summary.value
+            kwargs["reasoning"] = reasoning
 
         if prompt.tools:
             tool_defs = []

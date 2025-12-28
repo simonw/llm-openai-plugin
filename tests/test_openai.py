@@ -76,3 +76,49 @@ def test_tools(snapshot):
     )
     output = chain_response.text()
     assert output == snapshot
+
+
+def test_reasoning_options_in_kwargs():
+    """Test that reasoning options are correctly passed to the API."""
+    model = llm.get_model("openai/gpt-5-mini")
+    prompt = llm.Prompt(
+        model=model,
+        prompt="What is 2+2?",
+        options=model.Options(reasoning_effort="high", reasoning_summary="auto")
+    )
+    kwargs = model._build_kwargs(prompt, conversation=None)
+
+    # Verify reasoning parameter is set correctly
+    assert "reasoning" in kwargs
+    assert kwargs["reasoning"]["effort"] == "high"
+    assert kwargs["reasoning"]["summary"] == "auto"
+
+
+def test_reasoning_effort_only_in_kwargs():
+    """Test that reasoning_effort works without reasoning_summary."""
+    model = llm.get_model("openai/gpt-5-mini")
+    prompt = llm.Prompt(
+        model=model,
+        prompt="What is 2+2?",
+        options=model.Options(reasoning_effort="medium")
+    )
+    kwargs = model._build_kwargs(prompt, conversation=None)
+
+    assert "reasoning" in kwargs
+    assert kwargs["reasoning"]["effort"] == "medium"
+    assert "summary" not in kwargs["reasoning"]
+
+
+def test_reasoning_summary_only_in_kwargs():
+    """Test that reasoning_summary works without reasoning_effort."""
+    model = llm.get_model("openai/gpt-5-mini")
+    prompt = llm.Prompt(
+        model=model,
+        prompt="What is 2+2?",
+        options=model.Options(reasoning_summary="detailed")
+    )
+    kwargs = model._build_kwargs(prompt, conversation=None)
+
+    assert "reasoning" in kwargs
+    assert kwargs["reasoning"]["summary"] == "detailed"
+    assert "effort" not in kwargs["reasoning"]
