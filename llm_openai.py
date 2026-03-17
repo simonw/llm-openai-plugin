@@ -19,14 +19,29 @@ from typing import AsyncGenerator, Iterator, Optional
 @hookimpl
 def register_models(register):
     models = {
+        # Older GPT models supported by the Responses API
+        "gpt-4": {"schemas": False},
+        "gpt-4-turbo": {"vision": True, "schemas": False},
+        "gpt-4-turbo-2024-04-09": {"vision": True, "schemas": False},
         "gpt-4o": {"vision": True},
+        "gpt-4o-2024-05-13": {"vision": True},
+        "gpt-4o-2024-08-06": {"vision": True},
+        "gpt-4o-2024-11-20": {"vision": True},
         "gpt-4o-mini": {"vision": True},
+        "gpt-4o-mini-2024-07-18": {"vision": True},
         "gpt-4.5-preview": {"vision": True},
         "gpt-4.5-preview-2025-02-27": {"vision": True},
         "o3-mini": {"reasoning": True},
+        "o3-mini-2025-01-31": {"reasoning": True},
         "o1-mini": {"reasoning": True, "schemas": False},
         "o1": {"reasoning": True, "vision": True},
+        "o1-2024-12-17": {"reasoning": True, "vision": True},
         "o1-pro": {"reasoning": True, "vision": True, "streaming": False},
+        "o1-pro-2025-03-19": {
+            "reasoning": True,
+            "vision": True,
+            "streaming": False,
+        },
         # GPT-4.1 (all have vision: true, streaming: true)
         "gpt-4.1": {"vision": True},
         "gpt-4.1-2025-04-14": {"vision": True},
@@ -44,9 +59,15 @@ def register_models(register):
         # May 16th 2025
         "codex-mini-latest": {"vision": True, "reasoning": True},
         # June 10th 2025
-        "o3-pro": {"vision": True, "reasoning": True},
+        "o3-pro": {"vision": True, "reasoning": True, "streaming": False},
+        "o3-pro-2025-06-10": {
+            "vision": True,
+            "reasoning": True,
+            "streaming": False,
+        },
         # GPT-5, August 7th 2025
         "gpt-5": {"vision": True, "reasoning": True},
+        "gpt-5-chat-latest": {"vision": True},
         "gpt-5-mini": {"vision": True, "reasoning": True},
         "gpt-5-nano": {"vision": True, "reasoning": True},
         "gpt-5-2025-08-07": {"vision": True, "reasoning": True},
@@ -57,6 +78,36 @@ def register_models(register):
         # GPT-5 Pro, 6th October 2025
         "gpt-5-pro": {"vision": True, "reasoning": True},
         "gpt-5-pro-2025-10-06": {"vision": True, "reasoning": True},
+        # GPT-5.1, 13th November 2025
+        "gpt-5.1": {"vision": True, "reasoning": True},
+        "gpt-5.1-2025-11-13": {"vision": True, "reasoning": True},
+        "gpt-5.1-chat-latest": {"vision": True},
+        "gpt-5.1-codex": {"vision": True, "reasoning": True},
+        "gpt-5.1-codex-mini": {"vision": True, "reasoning": True},
+        "gpt-5.1-codex-max": {"vision": True, "reasoning": True},
+        # GPT-5.2, 11th December 2025
+        "gpt-5.2": {"vision": True, "reasoning": True},
+        "gpt-5.2-2025-12-11": {"vision": True, "reasoning": True},
+        "gpt-5.2-chat-latest": {"vision": True},
+        "gpt-5.2-codex": {"vision": True, "reasoning": True},
+        "gpt-5.2-pro": {"vision": True, "reasoning": True, "schemas": False},
+        "gpt-5.2-pro-2025-12-11": {
+            "vision": True,
+            "reasoning": True,
+            "schemas": False,
+        },
+        # GPT-5.3, January 2026
+        "gpt-5.3-chat-latest": {"vision": True},
+        "gpt-5.3-codex": {"vision": True, "reasoning": True},
+        # GPT-5.4, March 2026
+        "gpt-5.4": {"vision": True, "reasoning": True},
+        "gpt-5.4-2026-03-05": {"vision": True, "reasoning": True},
+        "gpt-5.4-pro": {"vision": True, "reasoning": True, "schemas": False},
+        "gpt-5.4-pro-2026-03-05": {
+            "vision": True,
+            "reasoning": True,
+            "schemas": False,
+        },
     }
     for model_id, options in models.items():
         register(
@@ -77,6 +128,20 @@ class ImageDetailEnum(str, Enum):
 
 
 class ReasoningEffortEnum(str, Enum):
+    minimal = "minimal"
+    low = "low"
+    medium = "medium"
+    high = "high"
+    xhigh = "xhigh"
+
+
+class ReasoningSummaryEnum(str, Enum):
+    auto = "auto"
+    concise = "concise"
+    detailed = "detailed"
+
+
+class SearchContextSizeEnum(str, Enum):
     low = "low"
     medium = "medium"
     high = "high"
@@ -143,9 +208,53 @@ class VisionOptions(Options):
 class ReasoningOptions(Options):
     reasoning_effort: Optional[ReasoningEffortEnum] = Field(
         description=(
-            "Constraints effort on reasoning for reasoning models. Currently supported "
-            "values are low, medium, and high. Reducing reasoning effort can result in "
-            "faster responses and fewer tokens used on reasoning in a response."
+            "Constraints effort on reasoning for reasoning models. Reducing reasoning "
+            "effort can result in faster responses and fewer reasoning tokens."
+        ),
+        default=None,
+    )
+    reasoning_summary: Optional[ReasoningSummaryEnum] = Field(
+        description=(
+            "Ask reasoning models to include a reasoning summary in the response JSON. "
+            "Useful for debugging and understanding model behavior."
+        ),
+        default=None,
+    )
+
+
+class PlatformToolsOptions(Options):
+    openai_tools: Optional[str] = Field(
+        description=(
+            "Comma-separated OpenAI hosted tools to enable, for example 'web_search'. "
+            "Some tools need extra configuration that this plugin does not expose."
+        ),
+        default=None,
+    )
+    web_search_domains: Optional[str] = Field(
+        description=(
+            "Comma-separated list of allowed domains for the web_search tool, up to 20 "
+            "entries. Example: 'openai.com,wikipedia.org'."
+        ),
+        default=None,
+    )
+    web_search_live: Optional[bool] = Field(
+        description=(
+            "Control whether web_search can access the live internet. Defaults to true "
+            "if not specified."
+        ),
+        default=None,
+    )
+    web_search_context_size: Optional[SearchContextSizeEnum] = Field(
+        description=(
+            "How much context window space web_search should spend on fetched results: "
+            "low, medium, or high."
+        ),
+        default=None,
+    )
+    web_search_sources: Optional[bool] = Field(
+        description=(
+            "Include web_search source URLs in the response JSON under "
+            "web_search_call.action.sources."
         ),
         default=None,
     )
@@ -165,7 +274,7 @@ class _SharedResponses:
         self.model_name = model_name
         self.can_stream = streaming
         self.supports_schema = schemas
-        options = [BaseOptions]
+        options = [BaseOptions, PlatformToolsOptions]
         self.vision = vision
         if vision:
             self.attachment_types = {
@@ -196,61 +305,8 @@ class _SharedResponses:
             input=input_tokens, output=output_tokens, details=simplify_usage_dict(usage)
         )
 
-    def _build_messages(self, prompt, conversation):
+    def _build_prompt_input(self, prompt, image_detail):
         messages = []
-        current_system = None
-        image_detail = None
-        if self.vision:
-            image_detail = prompt.options.image_detail or "low"
-        if conversation is not None:
-            for prev_response in conversation.responses:
-                if (
-                    prev_response.prompt.system
-                    and prev_response.prompt.system != current_system
-                ):
-                    messages.append(
-                        {"role": "system", "content": prev_response.prompt.system}
-                    )
-                    current_system = prev_response.prompt.system
-                if prev_response.attachments:
-                    attachment_message = []
-                    if prev_response.prompt.prompt:
-                        attachment_message.append(
-                            {"type": "input_text", "text": prev_response.prompt.prompt}
-                        )
-                    for attachment in prev_response.attachments:
-                        attachment_message.append(_attachment(attachment, image_detail))
-                    messages.append({"role": "user", "content": attachment_message})
-                else:
-                    messages.append(
-                        {"role": "user", "content": prev_response.prompt.prompt}
-                    )
-                for tool_result in getattr(prev_response.prompt, "tool_results", []):
-                    if not tool_result.tool_call_id:
-                        continue
-                    messages.append(
-                        {
-                            "type": "function_call_output",
-                            "call_id": tool_result.tool_call_id,
-                            "output": tool_result.output,
-                        }
-                    )
-                prev_text = prev_response.text_or_raise()
-                if prev_text:
-                    messages.append({"role": "assistant", "content": prev_text})
-                tool_calls = prev_response.tool_calls_or_raise()
-                if tool_calls:
-                    for tool_call in tool_calls:
-                        messages.append(
-                            {
-                                "type": "function_call",
-                                "call_id": tool_call.tool_call_id,
-                                "name": tool_call.name,
-                                "arguments": json.dumps(tool_call.arguments),
-                            }
-                        )
-        if prompt.system and prompt.system != current_system:
-            messages.append({"role": "system", "content": prompt.system})
         if not prompt.attachments:
             messages.append({"role": "user", "content": prompt.prompt or ""})
         else:
@@ -272,9 +328,88 @@ class _SharedResponses:
             )
         return messages
 
+    def _image_detail(self, prompt):
+        if not self.vision:
+            return None
+        return prompt.options.image_detail or "low"
+
+    def _build_messages(self, prompt, conversation):
+        messages = []
+        current_system = None
+        image_detail = self._image_detail(prompt)
+        if conversation is not None:
+            for prev_response in conversation.responses:
+                if (
+                    prev_response.prompt.system
+                    and prev_response.prompt.system != current_system
+                ):
+                    messages.append(
+                        {"role": "system", "content": prev_response.prompt.system}
+                    )
+                    current_system = prev_response.prompt.system
+                messages.extend(self._build_prompt_input(prev_response.prompt, image_detail))
+                prev_text = prev_response.text_or_raise()
+                if prev_text:
+                    messages.append({"role": "assistant", "content": prev_text})
+                tool_calls = prev_response.tool_calls_or_raise()
+                if tool_calls:
+                    for tool_call in tool_calls:
+                        messages.append(
+                            {
+                                "type": "function_call",
+                                "call_id": tool_call.tool_call_id,
+                                "name": tool_call.name,
+                                "arguments": json.dumps(tool_call.arguments),
+                            }
+                        )
+        messages.extend(self._build_prompt_input(prompt, image_detail))
+        return messages
+
+    def _build_reasoning(self, prompt):
+        reasoning = {}
+        reasoning_effort = getattr(prompt.options, "reasoning_effort", None)
+        reasoning_summary = getattr(prompt.options, "reasoning_summary", None)
+        if reasoning_effort is not None:
+            reasoning["effort"] = (
+                reasoning_effort.value
+                if isinstance(reasoning_effort, Enum)
+                else reasoning_effort
+            )
+        if reasoning_summary is not None:
+            reasoning["summary"] = (
+                reasoning_summary.value
+                if isinstance(reasoning_summary, Enum)
+                else reasoning_summary
+            )
+        return reasoning
+
+    def _previous_response_id(self, prompt, conversation):
+        if conversation is None or not conversation.responses:
+            return None
+        if getattr(prompt.options, "store", None) is False:
+            return None
+        last_response = conversation.responses[-1]
+        if getattr(last_response.prompt.options, "store", None) is False:
+            return None
+        response_json = getattr(last_response, "response_json", None) or {}
+        return response_json.get("id")
+
     def _build_kwargs(self, prompt, conversation):
-        messages = self._build_messages(prompt, conversation)
-        kwargs = {"model": self.model_name, "input": messages}
+        kwargs = {"model": self.model_name}
+        previous_response_id = self._previous_response_id(prompt, conversation)
+        if previous_response_id:
+            kwargs["previous_response_id"] = previous_response_id
+            kwargs["input"] = self._build_prompt_input(
+                prompt, self._image_detail(prompt)
+            )
+            last_system = conversation.responses[-1].prompt.system
+            if prompt.system != last_system:
+                kwargs["instructions"] = prompt.system or ""
+        else:
+            kwargs["input"] = self._build_messages(prompt, conversation)
+            if prompt.system:
+                kwargs["instructions"] = prompt.system
+
         for option in (
             "max_output_tokens",
             "temperature",
@@ -285,9 +420,36 @@ class _SharedResponses:
             value = getattr(prompt.options, option, None)
             if value is not None:
                 kwargs[option] = value
+        reasoning = self._build_reasoning(prompt)
+        if reasoning:
+            kwargs["reasoning"] = reasoning
 
+        all_tools = []
+        openai_tools = getattr(prompt.options, "openai_tools", None)
+        if openai_tools:
+            openai_tools = [tool.strip() for tool in openai_tools.split(",") if tool.strip()]
+            for tool_name in openai_tools:
+                tool_config = {"type": tool_name}
+                if tool_name == "web_search":
+                    domains = getattr(prompt.options, "web_search_domains", None)
+                    if domains:
+                        domain_list = [d.strip() for d in domains.split(",") if d.strip()]
+                        if len(domain_list) > 20:
+                            raise ValueError("web_search_domains supports at most 20 domains")
+                        if domain_list:
+                            tool_config["filters"] = {"allowed_domains": domain_list}
+                    context_size = getattr(prompt.options, "web_search_context_size", None)
+                    if context_size is not None:
+                        tool_config["search_context_size"] = (
+                            context_size.value
+                            if isinstance(context_size, Enum)
+                            else context_size
+                        )
+                    live_access = getattr(prompt.options, "web_search_live", None)
+                    if live_access is not None:
+                        tool_config["external_web_access"] = live_access
+                all_tools.append(tool_config)
         if prompt.tools:
-            tool_defs = []
             for tool in prompt.tools:
                 if not getattr(tool, "name", None):
                     continue
@@ -295,7 +457,7 @@ class _SharedResponses:
                     "type": "object",
                     "properties": {},
                 }
-                tool_defs.append(
+                all_tools.append(
                     {
                         "type": "function",
                         "name": tool.name,
@@ -304,8 +466,13 @@ class _SharedResponses:
                         "strict": False,
                     }
                 )
-            if tool_defs:
-                kwargs["tools"] = tool_defs
+        if all_tools:
+            kwargs["tools"] = all_tools
+        if getattr(prompt.options, "web_search_sources", None):
+            kwargs.setdefault("include", [])
+            include_item = "web_search_call.action.sources"
+            if include_item not in kwargs["include"]:
+                kwargs["include"].append(include_item)
         if self.supports_schema and prompt.schema:
             kwargs["text"] = {
                 "format": {
